@@ -378,6 +378,7 @@ const BAND_PRICE = 3500; // ordinarie
 const DISC=.20; // Vikingshöjd-rabatt, gäller bara tyget
 const dp=n=>Math.round(n*(1-DISC)/100)*100;
 const BAND_ON=false; // Hera-band som tillval (av sedan 2026-11-02)
+const DUBBEL_RUM=['vardagskok','mvvard']; // Verona + Laurie erbjuds bara här
 const SY_VAD=1850; // sömnad per våd
 const KUDDAR=[{id:'30x50',p:165},{id:'40x40',p:169},{id:'50x50',p:219},{id:'40x60',p:280},{id:'50x75',p:300},{id:'60x60',p:325},{id:'70x70',p:559},{id:'50x90',p:605,fill:'ankfjäder'},{id:'80x80',p:700}]; // Norsk Dun, ordinarie pris, ingen rabatt
 const kudSel=()=>{ state.kud=state.kud||{}; return state.kud[state.house]=state.kud[state.house]||{}; };
@@ -471,7 +472,7 @@ function defaults(h){
 }
 let state={house:'A', room:'vardagskok', view:'open', sv:0, sel:{A:defaults('A'),B:defaults('B')}};
 try{ const s=JSON.parse(localStorage.getItem('vh-gardin-v5')||'null'); if(s&&s.sel&&s.sel.A) state={...state,...s}; }catch(e){}
-function ensureHouse(){ const h=state.house; if(!state.sel[h]) state.sel[h]=defaults(h); const d=defaults(h); for(const k in d){ if(!state.sel[h][k]) state.sel[h][k]=d[k]; if(roomById(k)&&roomById(k).sov) state.sel[h][k].laurie=false; if(!BAND_ON) state.sel[h][k].band=false; } if(!roomsFor(h).some(r=>r.id===state.room)) state.room=roomsFor(h)[0].id; }
+function ensureHouse(){ const h=state.house; if(!state.sel[h]) state.sel[h]=defaults(h); const d=defaults(h); for(const k in d){ if(!state.sel[h][k]) state.sel[h][k]=d[k]; if(roomById(k)&&roomById(k).sov) state.sel[h][k].laurie=false; if(!BAND_ON) state.sel[h][k].band=false; if(!DUBBEL_RUM.includes(k)&&!state.sel[h][k].none) state.sel[h][k].laurie=false; } if(!roomsFor(h).some(r=>r.id===state.room)) state.room=roomsFor(h)[0].id; }
 const save=()=>{ try{localStorage.setItem('vh-gardin-v5',JSON.stringify(state))}catch(e){} };
 
 function ordOf(r,s){
@@ -596,7 +597,7 @@ function compareSet(r,s){
   ] : [
     {s:{...base,main:'verona',color:vc,laurie:false,band:false}, view:'closed', title:'Verona', sub:colorOf('verona',vc).name, tag:'Alternativ A'},
     {s:{...base,main:'verona',color:vc,none:true,laurie:true,band:false,lcolor:s.lcolor||'14'}, view:'sheer', title:'Laurie', sub:colorOf('laurie',s.lcolor||'14').name+' · tunn, skir gardin som släpper in ljuset och skyddar mot insyn', tag:'Alternativ B'},
-    {s:{...base,main:'verona',color:vc,laurie:true,band:false,lcolor:(()=>{ const top=sheerTop({...s,main:'verona',color:vc}).map(x=>x.c.code); return s.laurie&&top.includes(s.lcolor)?s.lcolor:top[0]; })()}, view:'sheer', title:'Verona + Laurie', sub:'Dubbel uppsättning med två skenor: Verona ytterst och den skira Laurie innanför, mot insyn', tag:'Alternativ C'}
+    ...(DUBBEL_RUM.includes(r.id)?[{s:{...base,main:'verona',color:vc,laurie:true,band:false,lcolor:(()=>{ const top=sheerTop({...s,main:'verona',color:vc}).map(x=>x.c.code); return s.laurie&&top.includes(s.lcolor)?s.lcolor:top[0]; })()}, view:'sheer', title:'Verona + Laurie', sub:'Dubbel uppsättning med två skenor: Verona ytterst och den skira Laurie innanför, mot insyn', tag:'Alternativ C'}]:[])
   ];
   return list.map(c=>({...c, active: c.s.none ? (!!s.none && !!s.laurie && !r.sov) : !s.none && c.s.main===s.main && c.s.color===s.color && !!c.s.laurie===!!(s.laurie&&!r.sov) && (typeof c.s.band!=='boolean' || r.sov || c.s.band===!!s.band)}));
 }
@@ -736,7 +737,7 @@ function renderDetail(){
       <div class="tabs" role="group" aria-label="Tyg">
         ${fabs.map(f=>`<button class="tab" id="fab-${f}" data-fab="${f}" aria-pressed="${!s.none&&s.main===f&&!(s.laurie&&!r.sov)}"><b>${DATA[f].name}${(f==='verona'||r.sov)?' · standard':''}</b><small>${DATA[f].desc}</small></button>`).join('')}
         ${r.sov?'':`<button class="tab" id="fab-laurie" data-fab="laurie" aria-pressed="${!!(s.none&&s.laurie)}"><b>Laurie</b><small>${DATA.laurie.desc}</small></button>
-        <button class="tab" id="fab-dubbel" data-fab="dubbel" aria-pressed="${!s.none&&!!s.laurie}"><b>Verona + Laurie</b><small>Dubbel uppsättning med två skenor</small></button>`}
+        ${DUBBEL_RUM.includes(r.id)?'':'<!--'}<button class="tab" id="fab-dubbel" data-fab="dubbel" aria-pressed="${!s.none&&!!s.laurie}"><b>Verona + Laurie</b><small>Dubbel uppsättning med två skenor</small></button>${DUBBEL_RUM.includes(r.id)?'':'-->'}`}
         <button class="tab" id="fab-none" data-fab="none" aria-pressed="${!!(s.none&&!s.laurie)}"><b>Ingen gardin</b><small>Inget i det här rummet</small></button>
       </div>
       ${s.none?(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):''):swatchGrid(s.main,s.color,'main')+(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):'')}
