@@ -471,7 +471,7 @@ function defaults(h){
 }
 let state={house:'A', room:'vardagskok', view:'open', sv:0, sel:{A:defaults('A'),B:defaults('B')}};
 try{ const s=JSON.parse(localStorage.getItem('vh-gardin-v5')||'null'); if(s&&s.sel&&s.sel.A) state={...state,...s}; }catch(e){}
-function ensureHouse(){ const h=state.house; if(!state.sel[h]) state.sel[h]=defaults(h); const d=defaults(h); for(const k in d){ if(!state.sel[h][k]) state.sel[h][k]=d[k]; if(roomById(k)&&roomById(k).sov) state.sel[h][k].laurie=false; if(!state.sel[h][k].none) state.sel[h][k].laurie=false; if(!BAND_ON) state.sel[h][k].band=false; } if(!roomsFor(h).some(r=>r.id===state.room)) state.room=roomsFor(h)[0].id; }
+function ensureHouse(){ const h=state.house; if(!state.sel[h]) state.sel[h]=defaults(h); const d=defaults(h); for(const k in d){ if(!state.sel[h][k]) state.sel[h][k]=d[k]; if(roomById(k)&&roomById(k).sov) state.sel[h][k].laurie=false; if(!BAND_ON) state.sel[h][k].band=false; } if(!roomsFor(h).some(r=>r.id===state.room)) state.room=roomsFor(h)[0].id; }
 const save=()=>{ try{localStorage.setItem('vh-gardin-v5',JSON.stringify(state))}catch(e){} };
 
 function ordOf(r,s){
@@ -595,7 +595,8 @@ function compareSet(r,s){
     ...['02','05','08'].map(code=>({s:{...base,main:'carina',color:code}, view:'closed', title:'Carina '+colorOf('carina',code).name, sub:'Mörkläggande'}))
   ] : [
     {s:{...base,main:'verona',color:vc,laurie:false,band:false}, view:'closed', title:'Verona', sub:colorOf('verona',vc).name, tag:'Alternativ A'},
-    {s:{...base,main:'verona',color:vc,none:true,laurie:true,band:false,lcolor:s.lcolor||'14'}, view:'sheer', title:'Laurie', sub:colorOf('laurie',s.lcolor||'14').name+' · tunn, skir gardin som släpper in ljuset och skyddar mot insyn', tag:'Alternativ B'}
+    {s:{...base,main:'verona',color:vc,none:true,laurie:true,band:false,lcolor:s.lcolor||'14'}, view:'sheer', title:'Laurie', sub:colorOf('laurie',s.lcolor||'14').name+' · tunn, skir gardin som släpper in ljuset och skyddar mot insyn', tag:'Alternativ B'},
+    {s:{...base,main:'verona',color:vc,laurie:true,band:false,lcolor:(()=>{ const top=sheerTop({...s,main:'verona',color:vc}).map(x=>x.c.code); return s.laurie&&top.includes(s.lcolor)?s.lcolor:top[0]; })()}, view:'sheer', title:'Verona + Laurie', sub:'Dubbel uppsättning med två skenor: Verona ytterst och den skira Laurie innanför, mot insyn', tag:'Alternativ C'}
   ];
   return list.map(c=>({...c, active: c.s.none ? (!!s.none && !!s.laurie && !r.sov) : !s.none && c.s.main===s.main && c.s.color===s.color && !!c.s.laurie===!!(s.laurie&&!r.sov) && (typeof c.s.band!=='boolean' || r.sov || c.s.band===!!s.band)}));
 }
@@ -727,17 +728,18 @@ function renderDetail(){
     ${mob?'<button class="mfler" data-more="fler" aria-expanded="'+(!!mo.fler)+'"><span><b>'+(mo.fler?'Färre val':'Fler val')+'</b><small>'+(BAND_ON?'Färg, '+(r.sov?'':'Laurie, ')+'band och skena':(r.sov?'Färg och skena':'Tyg, färg och skena'))+'</small></span><span aria-hidden="true">'+(mo.fler?'▴':'▾')+'</span></button>':''}
     ${(()=>{ if(mob && !mo.fler) return ''; return `
     <section class="opt">
-      <div class="opt-h"><h3>1. Välj gardin</h3><span class="pr">${bothK(s.none&&s.laurie&&!r.sov?r.lk:r.k)}${r.ws.length>1?' för '+r.ws.length+' fönster':''}</span></div>
+      <div class="opt-h"><h3>1. Välj gardin</h3><span class="pr">${!s.none&&s.laurie&&!r.sov?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(priceOf(r,s)):bothK(s.none&&s.laurie&&!r.sov?r.lk:r.k)}${r.ws.length>1?' för '+r.ws.length+' fönster':''}</span></div>
       <p class="note mhide">Priset gäller måttsydd gardin med wave-veck, en takskena, montering och uppsättning. Som boende på Vikingshöjd får du 20 % rabatt på tyg och takskena; överstruket är ordinarie pris.</p>
       ${s.none?'':`<ul class="buildlist pricebreak"><li><span>Tyg, ${String(r.k[4]).replace('.',',')} m</span><span class="pr"><s class="ord">${fmt(r.k[0])}</s> ${fmt(dp(r.k[0]))}</span></li><li><span>Sömnad med wave-veck, ${r.k[5]} våder à ${fmt(SY_VAD)}</span><span class="pr">${fmt(r.k[1])}</span></li><li><span>Takskena</span><span class="pr"><s class="ord">${fmt(r.k[2])}</s> ${fmt(dp(r.k[2]))}</span></li><li><span>Montering och installation</span><span class="pr">${fmt(r.k[3])}</span></li></ul>`}
       ${r.ws.length>1?`<p class="note mhide">Samma tyg och färg på alla ${r.ws.length} fönster: ${r.ws.map(w=>w.part).join(', ')}.</p>`:''}
       ${r.sov?`<p class="note">Sovrummen får Carina, som mörklägger helt utan foder, så rummet blir mörkt även en ljus natt i juni. Sydd med wave-veck.</p>`:''}
       <div class="tabs" role="group" aria-label="Tyg">
-        ${fabs.map(f=>`<button class="tab" id="fab-${f}" data-fab="${f}" aria-pressed="${!s.none&&s.main===f}"><b>${DATA[f].name}${(f==='verona'||r.sov)?' · standard':''}</b><small>${DATA[f].desc}</small></button>`).join('')}
-        ${r.sov?'':`<button class="tab" id="fab-laurie" data-fab="laurie" aria-pressed="${!!(s.none&&s.laurie)}"><b>Laurie</b><small>${DATA.laurie.desc}</small></button>`}
+        ${fabs.map(f=>`<button class="tab" id="fab-${f}" data-fab="${f}" aria-pressed="${!s.none&&s.main===f&&!(s.laurie&&!r.sov)}"><b>${DATA[f].name}${(f==='verona'||r.sov)?' · standard':''}</b><small>${DATA[f].desc}</small></button>`).join('')}
+        ${r.sov?'':`<button class="tab" id="fab-laurie" data-fab="laurie" aria-pressed="${!!(s.none&&s.laurie)}"><b>Laurie</b><small>${DATA.laurie.desc}</small></button>
+        <button class="tab" id="fab-dubbel" data-fab="dubbel" aria-pressed="${!s.none&&!!s.laurie}"><b>Verona + Laurie</b><small>Dubbel uppsättning med två skenor</small></button>`}
         <button class="tab" id="fab-none" data-fab="none" aria-pressed="${!!(s.none&&!s.laurie)}"><b>Ingen gardin</b><small>Inget i det här rummet</small></button>
       </div>
-      ${s.none?(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):''):swatchGrid(s.main,s.color,'main')}
+      ${s.none?(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):''):swatchGrid(s.main,s.color,'main')+(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):'')}
       ${s.none?'':`<div class="morerow">${plusBtn('fabric','tyget i verkligheten')}<span><b>Se tyget i verkligheten</b><small>Närbild på ${DATA[s.main].name} ${colorOf(s.main,s.color).name} och bilder från riktiga hem.</small></span></div>
       ${moreBox('fabric',`${fabricGallery(s.main,s.color)}<p class="note">Fotografier av tyget. Vi lämnar gärna tygprov så att du kan se färgen i ditt eget ljus.</p>`)}`}
     </section>
@@ -832,7 +834,7 @@ document.addEventListener('click',e=>{
   if(b.id==='m-bar'){ barAction(); return; }
   if(b.dataset.v){ state.view=b.dataset.v; return render(); }
   if(b.dataset.sv){ state.sv=+b.dataset.sv; return render(); }
-  if(b.classList.contains('tab')){ const f=b.dataset.fab; if(f==='laurie'){ s.none=true; s.laurie=true; s.touched=true; state.view='sheer'; return render(); } s.laurie=false; if(f==='none'){ s.none=true; s.touched=true; } else { if(s.main!==f){ s.main=f; s.color=DATA[f].colors.find(c=>c.code===DATA[f].def)?.code||DATA[f].colors[0].code; } s.none=false; s.touched=true; } return render(); }
+  if(b.classList.contains('tab')){ const f=b.dataset.fab; if(f==='laurie'){ s.none=true; s.laurie=true; s.touched=true; state.view='sheer'; return render(); } if(f==='dubbel'){ if(s.main!=='verona'||!s.color){ s.main='verona'; s.color=DATA.verona.def; } s.none=false; s.laurie=true; s.touched=true; fitSheer(s); state.view='sheer'; return render(); } s.laurie=false; if(f==='none'){ s.none=true; s.touched=true; } else { if(s.main!==f){ s.main=f; s.color=DATA[f].colors.find(c=>c.code===DATA[f].def)?.code||DATA[f].colors[0].code; } s.none=false; s.touched=true; } return render(); }
   if(b.dataset.cmp){ const r0=roomById(state.room), c=compareSet(r0,s)[+b.dataset.cmp];
     Object.assign(s,{none:!!c.s.none,main:c.s.main,color:c.s.color,laurie:c.s.laurie}); if(c.s.laurie) s.lcolor=c.s.lcolor; if(typeof c.s.band==='boolean' && !r0.sov) s.band=BAND_ON&&c.s.band; state.view=c.view; return render(); }
   if(b.classList.contains('sw')){ if(b.dataset.kind==='main'){ s.color=b.dataset.code; if(s.laurie) fitSheer(s); state.view=s.laurie?'sheer':'closed'; } else { s.lcolor=b.dataset.code; state.view='sheer'; } return render(); }
