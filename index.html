@@ -262,7 +262,16 @@ p.allwin{margin:4px 0 0;font-size:14px}
 .isteps li::before{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--muted);content:counter(s) "."}
 .isteps b{font-weight:600}
 .mobilebar{display:none}
-.mback,.mfler,.buildtoggle{display:none}
+.mback,.mfler,.buildtoggle,.mdone{display:none}
+.rrow{position:relative}
+.rgone{display:none}
+.rdel{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted);font:inherit;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.rdel:hover{background:var(--hover);color:var(--ink)}
+.room > span:last-child{padding-right:26px}
+.room small.chosen{color:var(--ink)}
+.plan.gone .glist{display:flex;flex-wrap:wrap;gap:6px}
+.radd{border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:16px;cursor:pointer}
+.radd:hover{color:var(--ink);border-color:var(--ink)}
 @media (max-width:767px){
   .mob .coll{display:none}
   .mob-room .rooms,.mob-room aside.sum,.mob-room header.top{display:none!important}
@@ -273,7 +282,17 @@ p.allwin{margin:4px 0 0;font-size:14px}
   .mob-list .room .th{height:72px}
   .mob .detail .contact,.mob .pricebreak{display:none}
   .mob main.detail{gap:16px}
-  .mback{display:inline-flex;align-self:flex-start;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:6px 0;cursor:pointer}
+  .mback{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;padding:8px 14px;cursor:pointer}
+  .mdone{display:block;width:100%;padding:14px 16px;font-size:14px}
+  .vp{flex-direction:column;gap:2px;margin-top:8px}
+  .vp li{border:0;background:none;padding:0 0 0 20px;position:relative;font-size:14px;color:var(--muted)}
+  .vp li::before{content:"✓";position:absolute;left:0;color:var(--accent)}
+  .lede{font-size:14px;margin-top:10px}
+  .backintro{border:0;background:none;padding:4px 0;text-decoration:underline;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted)}
+  .mob-list .rrow{overflow:hidden;border-radius:8px;touch-action:pan-y}
+  .mob-list .rgone{display:flex;align-items:center;position:absolute;inset:0;padding-left:20px;background:#efe9e2;color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase;border-radius:8px}
+  .mob-list .rrow.arm .rgone{background:#b4442f;color:#fff}
+  .mob-list .rrow .room{position:relative;border-radius:8px}
   .buildtoggle{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
   .buildtoggle b{font-family:var(--serif);font-size:22px;font-weight:500}
   .buildtoggle small{flex-basis:100%;color:var(--muted);font-size:13px;text-decoration:underline}
@@ -351,11 +370,11 @@ p.allwin{margin:4px 0 0;font-size:14px}
       <span class="label">Vikingshöjd-kollektionen · av Brittfurn</span>
       <h1>Välj gardiner <em>rum för rum</em></h1>
       <ul class="vp">
-        <li><b>Handsytt för ditt hus.</b> Tillverkat i vår egen produktion efter husets ritningar och mått.</li>
-        <li><b>20 % för dig på Vikingshöjd.</b> Gäller tyg och takskena<span class="vh-slut"></span>.</li>
-        <li><b>Klart vid inflyttning.</b> Måttagning, sömnad och montering ingår.</li>
+        <li>Handsytt efter husets mått</li>
+        <li>20 % rabatt på tyg och takskena<span class="vh-slut"></span></li>
+        <li>Måttagning, sömnad och montering ingår</li>
       </ul>
-      <p class="lede">Välj tyg och färg för varje fönster och se direkt hur det blir.</p>
+      <p class="lede">Tryck på ett rum för att välja gardin. Rum du inte vill ha drar du åt höger eller tar bort med ×.</p>
     </div>
     <div class="house" role="group" aria-label="Hustyp" id="house"></div>
     <button class="btn ghost backintro" id="back-intro">Om kollektionen</button>
@@ -559,26 +578,46 @@ function renderHouse(){
   $('#house').innerHTML=Object.entries(HOUSES).map(([k,h])=>`<button class="pill" id="house-${k}" aria-pressed="${state.house===k}" data-h="${k}">${h.sub} · ${h.label}</button>`).join('');
 }
 function renderRooms(){
-  const sel=state.sel[state.house]; const plans={};
-  for(const r0 of roomsFor(state.house)){ const r=roomFor(r0,state.house); (plans[r.plan]=plans[r.plan]||[]).push(r); }
+  const sel=state.sel[state.house]; const plans={}, gone=[];
+  for(const r0 of roomsFor(state.house)){ const r=roomFor(r0,state.house); if(sel[r.id].removed){ gone.push(r); continue; } (plans[r.plan]=plans[r.plan]||[]).push(r); }
   $('#rooms').innerHTML=Object.entries(plans).map(([p,rs])=>`<div class="plan"><span class="label">${p}</span><div class="rlist">${rs.map(r=>{
-    const s=sel[r.id], c=colorOf(s.main,s.color);
-    return `<button class="room" id="room-${r.id}" data-r="${r.id}" aria-current="${state.room===r.id}">
+    const s=sel[r.id], c=colorOf(s.main,s.color), p=priceOf(r,s), nm=r.name+(r.part?' – '+r.part:'');
+    return `<div class="rrow" data-row="${r.id}"><span class="rgone" aria-hidden="true">Ta bort</span>
+    <button class="room" id="room-${r.id}" data-r="${r.id}" aria-current="${state.room===r.id}">
       <span class="th"><canvas class="thcv" data-r="${r.id}" aria-hidden="true"></canvas></span>
-      <span><b>${r.name}${r.part?' – '+r.part:''}</b>${r.ws.length>1?'<small class="allwin">Gardiner till samtliga '+r.ws.length+' stora fönster</small>':''}<small>${s.none?(s.laurie?'Laurie':'Inte valt'):DATA[s.main].name+' '+c.name}${s.laurie&&!s.none?' + Laurie':''}${s.band&&!s.none?' + band':''}</small><small class="pr">${priceOf(r,s)?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(priceOf(r,s)):'Från '+bothK(r.k)}${r.ws.length>1?' · 4 fönster':''}</small></span>
-    </button>`}).join('')}</div></div>`).join('');
+      <span><b>${nm}</b><small class="${p?'chosen':''}">${p?'✓ '+(s.none?'Laurie':DATA[s.main].name+' '+c.name+(s.laurie?' + Laurie':'')):'Välj gardin'}${r.ws.length>1?' · '+r.ws.length+' fönster':''}</small><small class="pr">${p?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(p):'Från '+bothK(r.k)}</small></span>
+    </button><button class="rdel" data-del="${r.id}" aria-label="Ta bort ${nm}">×</button></div>`}).join('')}</div></div>`).join('')
+    + (gone.length?`<div class="plan gone"><span class="label">Borttagna rum</span><div class="glist">${gone.map(r=>`<button class="radd" data-add="${r.id}">+ ${r.name}${r.part?' – '+r.part:''}</button>`).join('')}</div></div>`:'');
+  bindSwipe();
+}
+/* Dra ett rum åt höger för att ta bort det (Sam 2026-12-06). Kortet följer fingret; släpps det efter
+   en tredjedel av bredden glider det ut och rummet tas bort (kan läggas tillbaka under "Borttagna rum"). */
+function removeRoom(id){ const s=state.sel[state.house][id]; if(!s) return; Object.assign(s,{removed:true,none:true,laurie:false,band:false}); if(state.room===id) state.room=(roomsFor(state.house).find(x=>!state.sel[state.house][x.id].removed)||{id}).id; render(); }
+function bindSwipe(){
+  document.querySelectorAll('#rooms .rrow').forEach(row=>{
+    const card=row.querySelector('.room'); let x0=0,y0=0,dx=0,mode=null;
+    row.addEventListener('touchstart',e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; dx=0; mode=null; card.style.transition='none'; },{passive:true});
+    row.addEventListener('touchmove',e=>{ const t=e.touches[0], ddx=t.clientX-x0, ddy=t.clientY-y0;
+      if(!mode){ if(Math.abs(ddx)<8&&Math.abs(ddy)<8) return; mode=(ddx>0&&Math.abs(ddx)>Math.abs(ddy)*1.3)?'x':'y'; }
+      if(mode!=='x') return; if(e.cancelable) e.preventDefault(); dx=Math.max(0,ddx); card.style.transform=`translateX(${dx}px)`; row.classList.toggle('arm', dx>row.offsetWidth/3); },{passive:false});
+    const end=()=>{ if(mode!=='x'){ mode=null; return; } card.style.transition='transform .2s ease'; const id=row.dataset.row;
+      if(dx>row.offsetWidth/3){ card.style.transform='translateX(110%)'; row.classList.add('out'); setTimeout(()=>removeRoom(id),200); }
+      else { card.style.transform=''; row.classList.remove('arm'); }
+      row.dataset.swiped=dx>8?'1':''; mode=null; };
+    row.addEventListener('touchend',end); row.addEventListener('touchcancel',end);
+  });
 }
 const isMob=()=>matchMedia('(max-width:767px)').matches;
 const FEW={verona:['31','04','22','23','05','32'], carina:['02','01','03','08','05','10']};
 function scrollTop(){ window.scrollTo({top:0}); if(window.parent!==window) try{ window.parent.postMessage({type:'bf-scrolltop'},'*'); }catch(e){} }
-function nextRoomId(){ const rs=roomsFor(state.house), i=rs.findIndex(x=>x.id===state.room); return i>=0&&i<rs.length-1 ? rs[i+1].id : null; }
+function nextRoomId(){ const rs=roomsFor(state.house).filter(x=>!state.sel[state.house][x.id].removed||x.id===state.room), i=rs.findIndex(x=>x.id===state.room); return i>=0&&i<rs.length-1 ? rs[i+1].id : null; }
 function openRoom(id){ try{ if(isMob()){ const st={vh:'room',room:id}; if(history.state&&history.state.vh==='room') history.replaceState(st,''); else history.pushState(st,''); } }catch(e){} state.room=id; state.view='open'; state.sv=0; state.mstep='room'; render(); scrollTop(); }
 function houseTotal(){ const h=state.house; return roomsFor(h).reduce((a,r0)=>a+priceOf(roomFor(r0,h),state.sel[h][r0.id]),0)+kudTotal(); }
 function barInfo(){ const tot=houseTotal(), room=state.mstep==='room';
-  const label = room ? (nextRoomId()?'Nästa rum →':'Klar · se alla rum') : (SHOP?'Till kassan':'Sammanställning');
+  const label = room ? '← Klar, alla rum' : (SHOP?'Till kassan':'Sammanställning');
   return {tot, label, disabled: !room && SHOP && !tot}; }
 function toList(){ if(history.state&&history.state.vh==='room'){ history.back(); return; } state.mstep='list'; render(); scrollTop(); }
-function barAction(){ if(state.mstep==='room'){ const n=nextRoomId(); if(n) return openRoom(n); return toList(); }
+function barAction(){ if(state.mstep==='room') return toList();
   if(SHOP){ const c=$('#checkout'); if(c) c.click(); } else $('#sum').scrollIntoView({behavior:'smooth'}); }
 function swatchGrid(fab, cur, kind, list){
   let few=false;
@@ -699,7 +738,7 @@ function renderDetail(){
   const rum = state.stage==='rum';
   const mob=isMob(), mo=state.more||{};
   $('#detail').innerHTML=`
-    <button class="mback" id="m-back">← Alla rum</button>
+    <button class="mback" id="m-back">← Tillbaka till alla rum</button>
     <div class="head"><div><span class="label">${r.plan}</span><h2>${r.name}${r.part?' – '+r.part:''}</h2>${r.ws.length>1?'<p class="allwin">Gardiner till samtliga '+r.ws.length+' stora fönster: '+r.ws.map(w=>w.part).join(', ')+'</p>':''}</div><span class="meta">${r.ws.length>1?r.ws.length+' fönster · skena totalt '+r.railTotal+' cm':r.win+' · skena '+r.L+' cm'}</span></div>
     <div class="stage">
       ${rum ? `<button class="envwrap" id="envbtn" aria-label="Förstora bilden"><canvas id="envcv" role="img" aria-label="${r.name} med ${s.none?'ingen gardin':DATA[s.main].name+' '+colorOf(s.main,s.color).name}${s.laurie?' och Laurie':''}"></canvas></button>` : `<div class="wins">${r.ws.map(w=>`<figure class="winfig"><div class="winsvg">${svgRoom({...r,...w},s,state.view,false)}</div><figcaption>${w.part?w.part+' · ':''}${w.win}</figcaption></figure>`).join('')}</div>`}
@@ -767,6 +806,7 @@ function renderDetail(){
       <button class="btn ghost" id="apply-similar">Samma val i alla ${r.sov?'sovrum':'rum utom sovrum'}</button>
       <button class="btn ghost" id="reset">Rensa valen i alla rum</button>
     </div>`; })()}
+    <button class="btn mdone" id="m-back2">✓ Klar med rummet – tillbaka till alla rum</button>
     <section class="contact" aria-label="Andra önskemål">
       <h3>Vill du ha något annat?</h3>
       <p>Vi syr också i andra tyger och mönster, samt hissgardiner och rullgardiner. Kontakta oss så tar vi fram ett förslag för ditt hem.</p>
@@ -830,8 +870,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.stage){ state.stage=b.dataset.stage; return render(); }
   if(b.dataset.more){ state.more=state.more||{}; state.more[b.dataset.more]=!state.more[b.dataset.more]; return render(); }
   if(b.dataset.h){ state.house=b.dataset.h; state.sv=0; return render(); }
-  if(b.dataset.r){ if(isMob()) return openRoom(b.dataset.r); state.room=b.dataset.r; state.view='open'; state.sv=0; render(); return; }
-  if(b.id==='m-back'){ toList(); return; }
+  if(b.dataset.del){ removeRoom(b.dataset.del); return; }
+  if(b.dataset.add){ const s2=sel[b.dataset.add]; if(s2) s2.removed=false; return render(); }
+  if(b.dataset.r){ const row=b.closest('.rrow'); if(row&&row.dataset.swiped){ row.dataset.swiped=''; return; } if(isMob()) return openRoom(b.dataset.r); state.room=b.dataset.r; state.view='open'; state.sv=0; render(); return; }
+  if(b.id==='m-back'||b.id==='m-back2'){ toList(); return; }
   if(b.id==='m-bar'){ barAction(); return; }
   if(b.dataset.v){ state.view=b.dataset.v; return render(); }
   if(b.dataset.sv){ state.sv=+b.dataset.sv; return render(); }
@@ -839,7 +881,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.cmp){ const r0=roomById(state.room), c=compareSet(r0,s)[+b.dataset.cmp];
     Object.assign(s,{none:!!c.s.none,main:c.s.main,color:c.s.color,laurie:c.s.laurie}); if(c.s.laurie) s.lcolor=c.s.lcolor; if(typeof c.s.band==='boolean' && !r0.sov) s.band=BAND_ON&&c.s.band; state.view=c.view; return render(); }
   if(b.classList.contains('sw')){ if(b.dataset.kind==='main'){ s.color=b.dataset.code; if(s.laurie) fitSheer(s); state.view=s.laurie?'sheer':'closed'; } else { s.lcolor=b.dataset.code; state.view='sheer'; } return render(); }
-  if(b.id==='apply-similar'){ const r=roomById(state.room); for(const x of roomsFor(state.house)) if(!!x.sov===!!r.sov) sel[x.id]={...s}; return render(); }
+  if(b.id==='apply-similar'){ const r=roomById(state.room); for(const x of roomsFor(state.house)) if(!!x.sov===!!r.sov && !sel[x.id].removed) sel[x.id]={...s, removed:false}; return render(); }
   if(b.id==='reset'){ state.sel[state.house]=defaults(state.house); return render(); }
   if(b.id==='m-sum'){ $('#sum').scrollIntoView({behavior:'smooth'}); return; }
   if(b.id==='checkout'){ const items=cartItems(); if(!items.length) return; $('#copied').textContent='Lägger dina gardiner i varukorgen …'; b.disabled=true;
