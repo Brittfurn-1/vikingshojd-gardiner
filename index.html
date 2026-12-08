@@ -262,7 +262,16 @@ p.allwin{margin:4px 0 0;font-size:14px}
 .isteps li::before{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--muted);content:counter(s) "."}
 .isteps b{font-weight:600}
 .mobilebar{display:none}
-.mback,.mfler,.buildtoggle{display:none}
+.mback,.mfler,.buildtoggle,.mdone{display:none}
+.rrow{position:relative}
+.rgone{display:none}
+.rdel{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted);font:inherit;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.rdel:hover{background:var(--hover);color:var(--ink)}
+.room > span:last-child{padding-right:26px}
+.room small.chosen{color:var(--ink)}
+.plan.gone .glist{display:flex;flex-wrap:wrap;gap:6px}
+.radd{border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 12px;border-radius:16px;cursor:pointer}
+.radd:hover{color:var(--ink);border-color:var(--ink)}
 @media (max-width:767px){
   .mob .coll{display:none}
   .mob-room .rooms,.mob-room aside.sum,.mob-room header.top{display:none!important}
@@ -273,7 +282,17 @@ p.allwin{margin:4px 0 0;font-size:14px}
   .mob-list .room .th{height:72px}
   .mob .detail .contact,.mob .pricebreak{display:none}
   .mob main.detail{gap:16px}
-  .mback{display:inline-flex;align-self:flex-start;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:6px 0;cursor:pointer}
+  .mback{display:inline-flex;align-self:flex-start;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px;padding:8px 14px;cursor:pointer}
+  .mdone{display:block;width:100%;padding:14px 16px;font-size:14px}
+  .vp{flex-direction:column;gap:2px;margin-top:8px}
+  .vp li{border:0;background:none;padding:0 0 0 20px;position:relative;font-size:14px;color:var(--muted)}
+  .vp li::before{content:"✓";position:absolute;left:0;color:var(--accent)}
+  .lede{font-size:14px;margin-top:10px}
+  .backintro{border:0;background:none;padding:4px 0;text-decoration:underline;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted)}
+  .mob-list .rrow{overflow:hidden;border-radius:8px;touch-action:pan-y}
+  .mob-list .rgone{display:flex;align-items:center;position:absolute;inset:0;padding-left:20px;background:#efe9e2;color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase;border-radius:8px}
+  .mob-list .rrow.arm .rgone{background:#b4442f;color:#fff}
+  .mob-list .rrow .room{position:relative;border-radius:8px}
   .buildtoggle{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
   .buildtoggle b{font-family:var(--serif);font-size:22px;font-weight:500}
   .buildtoggle small{flex-basis:100%;color:var(--muted);font-size:13px;text-decoration:underline}
@@ -351,11 +370,11 @@ p.allwin{margin:4px 0 0;font-size:14px}
       <span class="label">Vikingshöjd-kollektionen · av Brittfurn</span>
       <h1>Välj gardiner <em>rum för rum</em></h1>
       <ul class="vp">
-        <li><b>Handsytt för ditt hus.</b> Tillverkat i vår egen produktion efter husets ritningar och mått.</li>
-        <li><b>20 % för dig på Vikingshöjd.</b> Gäller tyg och takskena<span class="vh-slut"></span>.</li>
-        <li><b>Klart vid inflyttning.</b> Måttagning, sömnad och montering ingår.</li>
+        <li>Handsytt efter husets mått</li>
+        <li>20 % rabatt på tyg och takskena<span class="vh-slut"></span></li>
+        <li>Måttagning, sömnad och montering ingår</li>
       </ul>
-      <p class="lede">Välj tyg och färg för varje fönster och se direkt hur det blir.</p>
+      <p class="lede">Tryck på ett rum för att välja gardin. Rum du inte vill ha drar du åt höger eller tar bort med ×.</p>
     </div>
     <div class="house" role="group" aria-label="Hustyp" id="house"></div>
     <button class="btn ghost backintro" id="back-intro">Om kollektionen</button>
@@ -378,7 +397,8 @@ const BAND_PRICE = 3500; // ordinarie
 const DISC=.20; // Vikingshöjd-rabatt, gäller bara tyget
 const dp=n=>Math.round(n*(1-DISC)/100)*100;
 const BAND_ON=false; // Hera-band som tillval (av sedan 2026-11-02)
-const DUBBEL_RUM=['vardagskok','mvvard']; // Verona + Laurie erbjuds bara här
+const DUBBEL_RUM=['vardagskok','mvvard']; // Verona + Laurie erbjuds här; sovrummen får Carina + Laurie (Sam 2026-12-08)
+const isDubbel=id=>DUBBEL_RUM.includes(id)||!!(roomById(id)&&roomById(id).sov);
 const SY_VAD=1850; // sömnad per våd
 const KUDDAR=[{id:'30x50',p:165},{id:'40x40',p:169},{id:'50x50',p:219},{id:'40x60',p:280},{id:'50x75',p:300},{id:'60x60',p:325},{id:'70x70',p:559},{id:'50x90',p:605,fill:'ankfjäder'},{id:'80x80',p:700}]; // Norsk Dun, ordinarie pris, ingen rabatt
 const kudSel=()=>{ state.kud=state.kud||{}; return state.kud[state.house]=state.kud[state.house]||{}; };
@@ -415,7 +435,7 @@ const ROOMS = [
   {id:'master', houses:['A','B'], plan:'Övre plan', name:'Master bedroom · 13,8 m²', part:'', sov:true, scenes:['master'], crop:[.3,.2,1,.85], windows:[
     {win:{A:'Stort fönster ca 390 × 180 cm',B:'Stort fönster ca 380 × 180 cm'}, L:{A:430,B:420}, op:{A:[{x:20,w:390,s:50,h:180}],B:[{x:20,w:380,s:50,h:180}]}, base:24350, laurie:16750, k:[15800,5550,1800,1200,9,3], lk:[8900,5550,1800,500,9,3]}]},
   {id:'o67s1', houses:['C','D'], plan:'Övre plan', name:'Master bedroom · 11,5 m²', part:'', sov:true, scenes:['master'], crop:[.3,.2,1,.85], windows:[
-    {win:'Fönster ca 270 × 180 cm', L:330, op:[{x:30,w:270,s:50,h:180}], base:16900, laurie:11600, k:[10500,3700,1500,1200,6,2], lk:[5900,3700,1500,500,6,2]}]},
+    {win:'Fönster ca 270 × 180 cm', L:330, op:[{x:30,w:270,s:50,h:180}], base:16900, laurie:12000, k:[10500,3700,1500,1200,6,2], lk:[5900,3700,1200,1200,6,2]}]},
   {id:'o67s2', houses:['C','D'], plan:'Övre plan', name:{C:'Sovrum · 10,4 m²',D:'Sovrum · 9,1 m²'}, part:'', sov:true, scenes:['sov1'], crop:[.15,.08,.85,.85], windows:[
     {win:'Fönster ca 135 × 150 cm', L:200, op:[{x:32,w:135,s:80,h:150}], base:16600, laurie:11300, k:[10500,3700,1200,1200,6,2], lk:[5900,3700,1200,500,6,2]}]},
   {id:'o67s3', houses:['C','D'], plan:'Övre plan', name:'Sovrum · 9,0 m²', part:'gavelfönster', sov:true, scenes:['sov2'], crop:[.15,.08,.85,.85], windows:[
@@ -472,20 +492,20 @@ function defaults(h){
 }
 let state={house:'A', room:'vardagskok', view:'open', sv:0, sel:{A:defaults('A'),B:defaults('B')}};
 try{ const s=JSON.parse(localStorage.getItem('vh-gardin-v5')||'null'); if(s&&s.sel&&s.sel.A) state={...state,...s}; }catch(e){}
-function ensureHouse(){ const h=state.house; if(!state.sel[h]) state.sel[h]=defaults(h); const d=defaults(h); for(const k in d){ if(!state.sel[h][k]) state.sel[h][k]=d[k]; if(roomById(k)&&roomById(k).sov) state.sel[h][k].laurie=false; if(!BAND_ON) state.sel[h][k].band=false; if(!DUBBEL_RUM.includes(k)&&!state.sel[h][k].none) state.sel[h][k].laurie=false; } if(!roomsFor(h).some(r=>r.id===state.room)) state.room=roomsFor(h)[0].id; }
+function ensureHouse(){ const h=state.house; if(!state.sel[h]) state.sel[h]=defaults(h); const d=defaults(h); for(const k in d){ if(!state.sel[h][k]) state.sel[h][k]=d[k]; if(roomById(k)&&roomById(k).sov&&state.sel[h][k].none) state.sel[h][k].laurie=false; if(!BAND_ON) state.sel[h][k].band=false; if(!isDubbel(k)&&!state.sel[h][k].none) state.sel[h][k].laurie=false; } if(!roomsFor(h).some(r=>r.id===state.room)) state.room=roomsFor(h)[0].id; }
 const save=()=>{ try{localStorage.setItem('vh-gardin-v5',JSON.stringify(state))}catch(e){} };
 
 function ordOf(r,s){
   if(!s) return 0; let p=0;
   if(!s.none) p+=r.base;
-  if(s.laurie && !r.sov) p+=r.laurie;
+  if(s.laurie) p+=r.laurie;
   if(s.band && !s.none) p+=BAND_PRICE*(r.ws?r.ws.length:1);
   return p;
 }
 function priceOf(r,s){
   if(!s) return 0; let p=0;
   if(!s.none) p+=kPris(r.k);
-  if(s.laurie && !r.sov) p+=kPris(r.lk);
+  if(s.laurie) p+=kPris(r.lk);
   if(s.band && !s.none) p+=dp(BAND_PRICE*(r.ws?r.ws.length:1));
   return p;
 }
@@ -559,26 +579,46 @@ function renderHouse(){
   $('#house').innerHTML=Object.entries(HOUSES).map(([k,h])=>`<button class="pill" id="house-${k}" aria-pressed="${state.house===k}" data-h="${k}">${h.sub} · ${h.label}</button>`).join('');
 }
 function renderRooms(){
-  const sel=state.sel[state.house]; const plans={};
-  for(const r0 of roomsFor(state.house)){ const r=roomFor(r0,state.house); (plans[r.plan]=plans[r.plan]||[]).push(r); }
+  const sel=state.sel[state.house]; const plans={}, gone=[];
+  for(const r0 of roomsFor(state.house)){ const r=roomFor(r0,state.house); if(sel[r.id].removed){ gone.push(r); continue; } (plans[r.plan]=plans[r.plan]||[]).push(r); }
   $('#rooms').innerHTML=Object.entries(plans).map(([p,rs])=>`<div class="plan"><span class="label">${p}</span><div class="rlist">${rs.map(r=>{
-    const s=sel[r.id], c=colorOf(s.main,s.color);
-    return `<button class="room" id="room-${r.id}" data-r="${r.id}" aria-current="${state.room===r.id}">
+    const s=sel[r.id], c=colorOf(s.main,s.color), p=priceOf(r,s), nm=r.name+(r.part?' – '+r.part:'');
+    return `<div class="rrow" data-row="${r.id}"><span class="rgone" aria-hidden="true">Ta bort</span>
+    <button class="room" id="room-${r.id}" data-r="${r.id}" aria-current="${state.room===r.id}">
       <span class="th"><canvas class="thcv" data-r="${r.id}" aria-hidden="true"></canvas></span>
-      <span><b>${r.name}${r.part?' – '+r.part:''}</b>${r.ws.length>1?'<small class="allwin">Gardiner till samtliga '+r.ws.length+' stora fönster</small>':''}<small>${s.none?(s.laurie?'Laurie':'Inte valt'):DATA[s.main].name+' '+c.name}${s.laurie&&!s.none?' + Laurie':''}${s.band&&!s.none?' + band':''}</small><small class="pr">${priceOf(r,s)?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(priceOf(r,s)):'Från '+bothK(r.k)}${r.ws.length>1?' · 4 fönster':''}</small></span>
-    </button>`}).join('')}</div></div>`).join('');
+      <span><b>${nm}</b><small class="${p?'chosen':''}">${p?'✓ '+(s.none?'Laurie':DATA[s.main].name+' '+c.name+(s.laurie?' + Laurie':'')):'Välj gardin'}${r.ws.length>1?' · '+r.ws.length+' fönster':''}</small><small class="pr">${p?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(p):'Från '+bothK(r.k)}</small></span>
+    </button><button class="rdel" data-del="${r.id}" aria-label="Ta bort ${nm}">×</button></div>`}).join('')}</div></div>`).join('')
+    + (gone.length?`<div class="plan gone"><span class="label">Borttagna rum</span><div class="glist">${gone.map(r=>`<button class="radd" data-add="${r.id}">+ ${r.name}${r.part?' – '+r.part:''}</button>`).join('')}</div></div>`:'');
+  bindSwipe();
+}
+/* Dra ett rum åt höger för att ta bort det (Sam 2026-12-06). Kortet följer fingret; släpps det efter
+   en tredjedel av bredden glider det ut och rummet tas bort (kan läggas tillbaka under "Borttagna rum"). */
+function removeRoom(id){ const s=state.sel[state.house][id]; if(!s) return; Object.assign(s,{removed:true,none:true,laurie:false,band:false}); if(state.room===id) state.room=(roomsFor(state.house).find(x=>!state.sel[state.house][x.id].removed)||{id}).id; render(); }
+function bindSwipe(){
+  document.querySelectorAll('#rooms .rrow').forEach(row=>{
+    const card=row.querySelector('.room'); let x0=0,y0=0,dx=0,mode=null;
+    row.addEventListener('touchstart',e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; dx=0; mode=null; card.style.transition='none'; },{passive:true});
+    row.addEventListener('touchmove',e=>{ const t=e.touches[0], ddx=t.clientX-x0, ddy=t.clientY-y0;
+      if(!mode){ if(Math.abs(ddx)<8&&Math.abs(ddy)<8) return; mode=(ddx>0&&Math.abs(ddx)>Math.abs(ddy)*1.3)?'x':'y'; }
+      if(mode!=='x') return; if(e.cancelable) e.preventDefault(); dx=Math.max(0,ddx); card.style.transform=`translateX(${dx}px)`; row.classList.toggle('arm', dx>row.offsetWidth/3); },{passive:false});
+    const end=()=>{ if(mode!=='x'){ mode=null; return; } card.style.transition='transform .2s ease'; const id=row.dataset.row;
+      if(dx>row.offsetWidth/3){ card.style.transform='translateX(110%)'; row.classList.add('out'); setTimeout(()=>removeRoom(id),200); }
+      else { card.style.transform=''; row.classList.remove('arm'); }
+      row.dataset.swiped=dx>8?'1':''; mode=null; };
+    row.addEventListener('touchend',end); row.addEventListener('touchcancel',end);
+  });
 }
 const isMob=()=>matchMedia('(max-width:767px)').matches;
 const FEW={verona:['31','04','22','23','05','32'], carina:['02','01','03','08','05','10']};
 function scrollTop(){ window.scrollTo({top:0}); if(window.parent!==window) try{ window.parent.postMessage({type:'bf-scrolltop'},'*'); }catch(e){} }
-function nextRoomId(){ const rs=roomsFor(state.house), i=rs.findIndex(x=>x.id===state.room); return i>=0&&i<rs.length-1 ? rs[i+1].id : null; }
+function nextRoomId(){ const rs=roomsFor(state.house).filter(x=>!state.sel[state.house][x.id].removed||x.id===state.room), i=rs.findIndex(x=>x.id===state.room); return i>=0&&i<rs.length-1 ? rs[i+1].id : null; }
 function openRoom(id){ try{ if(isMob()){ const st={vh:'room',room:id}; if(history.state&&history.state.vh==='room') history.replaceState(st,''); else history.pushState(st,''); } }catch(e){} state.room=id; state.view='open'; state.sv=0; state.mstep='room'; render(); scrollTop(); }
 function houseTotal(){ const h=state.house; return roomsFor(h).reduce((a,r0)=>a+priceOf(roomFor(r0,h),state.sel[h][r0.id]),0)+kudTotal(); }
 function barInfo(){ const tot=houseTotal(), room=state.mstep==='room';
-  const label = room ? (nextRoomId()?'Nästa rum →':'Klar · se alla rum') : (SHOP?'Till kassan':'Sammanställning');
+  const label = room ? '← Klar, alla rum' : (SHOP?'Till kassan':'Sammanställning');
   return {tot, label, disabled: !room && SHOP && !tot}; }
 function toList(){ if(history.state&&history.state.vh==='room'){ history.back(); return; } state.mstep='list'; render(); scrollTop(); }
-function barAction(){ if(state.mstep==='room'){ const n=nextRoomId(); if(n) return openRoom(n); return toList(); }
+function barAction(){ if(state.mstep==='room') return toList();
   if(SHOP){ const c=$('#checkout'); if(c) c.click(); } else $('#sum').scrollIntoView({behavior:'smooth'}); }
 function swatchGrid(fab, cur, kind, list){
   let few=false;
@@ -593,13 +633,14 @@ function compareSet(r,s){
   const cc = s.main==='carina'&&!s.none ? s.color : DATA.carina.def;
   const base={...s, none:false};
   const list = r.sov ? [
-    ...['02','05','08'].map(code=>({s:{...base,main:'carina',color:code}, view:'closed', title:'Carina '+colorOf('carina',code).name, sub:'Mörkläggande'}))
+    ...['02','05','08'].map(code=>({s:{...base,main:'carina',color:code,laurie:false}, view:'closed', title:'Carina '+colorOf('carina',code).name, sub:'Mörkläggande'})),
+    {s:{...base,main:'carina',color:cc,laurie:true,lcolor:(()=>{ const top=sheerTop({...s,main:'carina',color:cc}).map(x=>x.c.code); return s.laurie&&top.includes(s.lcolor)?s.lcolor:top[0]; })()}, view:'sheer', title:'Carina + Laurie', sub:'Dubbel uppsättning: mörkläggande Carina ytterst och skira Laurie innanför, på två skenor'}
   ] : [
     {s:{...base,main:'verona',color:vc,laurie:false,band:false}, view:'closed', title:'Verona', sub:colorOf('verona',vc).name, tag:'Alternativ A'},
     {s:{...base,main:'verona',color:vc,none:true,laurie:true,band:false,lcolor:s.lcolor||'14'}, view:'sheer', title:'Laurie', sub:colorOf('laurie',s.lcolor||'14').name+' · tunn, skir gardin som släpper in ljuset och skyddar mot insyn', tag:'Alternativ B'},
     ...(DUBBEL_RUM.includes(r.id)?[{s:{...base,main:'verona',color:vc,laurie:true,band:false,lcolor:(()=>{ const top=sheerTop({...s,main:'verona',color:vc}).map(x=>x.c.code); return s.laurie&&top.includes(s.lcolor)?s.lcolor:top[0]; })()}, view:'sheer', title:'Verona + Laurie', sub:'Dubbel uppsättning med två skenor: Verona ytterst och den skira Laurie innanför, mot insyn', tag:'Alternativ C'}]:[])
   ];
-  return list.map(c=>({...c, active: c.s.none ? (!!s.none && !!s.laurie && !r.sov) : !s.none && c.s.main===s.main && c.s.color===s.color && !!c.s.laurie===!!(s.laurie&&!r.sov) && (typeof c.s.band!=='boolean' || r.sov || c.s.band===!!s.band)}));
+  return list.map(c=>({...c, active: c.s.none ? (!!s.none && !!s.laurie) : !s.none && c.s.main===s.main && c.s.color===s.color && !!c.s.laurie===!!(s.laurie) && (typeof c.s.band!=='boolean' || r.sov || c.s.band===!!s.band)}));
 }
 const SCENE={'vr-gavel':'vardagsrum','kok-gavel':'vardagsrum','vr-lang':'vardagsrum','kok-lang':'matplats','allrum':'allrum','passage':'allrum','sov1':'sovrum','sov2':'sovrum','sov3':'sovrum','master':'sovrum'};
 
@@ -699,7 +740,7 @@ function renderDetail(){
   const rum = state.stage==='rum';
   const mob=isMob(), mo=state.more||{};
   $('#detail').innerHTML=`
-    <button class="mback" id="m-back">← Alla rum</button>
+    <button class="mback" id="m-back">← Tillbaka till alla rum</button>
     <div class="head"><div><span class="label">${r.plan}</span><h2>${r.name}${r.part?' – '+r.part:''}</h2>${r.ws.length>1?'<p class="allwin">Gardiner till samtliga '+r.ws.length+' stora fönster: '+r.ws.map(w=>w.part).join(', ')+'</p>':''}</div><span class="meta">${r.ws.length>1?r.ws.length+' fönster · skena totalt '+r.railTotal+' cm':r.win+' · skena '+r.L+' cm'}</span></div>
     <div class="stage">
       ${rum ? `<button class="envwrap" id="envbtn" aria-label="Förstora bilden"><canvas id="envcv" role="img" aria-label="${r.name} med ${s.none?'ingen gardin':DATA[s.main].name+' '+colorOf(s.main,s.color).name}${s.laurie?' och Laurie':''}"></canvas></button>` : `<div class="wins">${r.ws.map(w=>`<figure class="winfig"><div class="winsvg">${svgRoom({...r,...w},s,state.view,false)}</div><figcaption>${w.part?w.part+' · ':''}${w.win}</figcaption></figure>`).join('')}</div>`}
@@ -718,7 +759,7 @@ function renderDetail(){
           lines.push(['Sömnad med wave-veck, '+r.k[5]+' våder à '+fmt(SY_VAD), r.k[1], r.k[1]]);
           lines.push(['Takskena, '+railOf(s).name.toLowerCase(), r.k[2], dp(r.k[2])]);
           lines.push(['Montering och installation', r.k[3], r.k[3]]); }
-        if(s.laurie&&!r.sov){ lines.push(['Laurie '+colorOf('laurie',s.lcolor).name+' · tyg, '+String(r.lk[4]).replace('.',',')+' m'+w, r.lk[0], dp(r.lk[0])]);
+        if(s.laurie){ lines.push(['Laurie '+colorOf('laurie',s.lcolor).name+' · tyg, '+String(r.lk[4]).replace('.',',')+' m'+w, r.lk[0], dp(r.lk[0])]);
           lines.push(['Laurie · sömnad, '+r.lk[5]+' våder à '+fmt(SY_VAD), r.lk[1], r.lk[1]]);
           lines.push([s.none?'Takskena, '+railOf(s).name.toLowerCase():'Laurie · egen dold takskena', r.lk[2], dp(r.lk[2])]);
           lines.push(['Laurie · montering och installation', r.lk[3], r.lk[3]]); }
@@ -726,21 +767,21 @@ function renderDetail(){
         const sum=lines.reduce((x,l)=>x+l[1],0), sumd=lines.reduce((x,l)=>x+l[2],0);
         if(mob && !mo.build) return `<section class="build compact"><button class="buildtoggle" data-more="build" aria-expanded="false"><span>Totalt för rummet</span><span class="pr">${sum>sumd?'<s class="ord">'+fmt(sum)+'</s> ':''}<b>${fmt(sumd)}</b></span><small>Visa vad som ingår ▾</small></button></section>`;
         return `<section class="build" aria-label="Ditt val för rummet"><div class="opt-h"><h3>Ditt val för ${r.name.toLowerCase()}</h3></div>${sum>sumd?'<p class="note">Du sparar '+fmt(sum-sumd)+' med 20 % Vikingshöjd-rabatt på tyg och takskena.</p>':''}${lines.length?'<ul class="buildlist">'+lines.map(l=>'<li><span>'+l[0]+'</span><span class="pr">'+(l[1]>l[2]?'<s class="ord">'+fmt(l[1])+'</s> ':'')+fmt(l[2])+'</span></li>').join('')+'</ul><div class="buildtot"><span>Totalt</span><span class="pr">'+(sum>sumd?'<s class="ord">'+fmt(sum)+'</s> ':'')+fmt(sumd)+'</span></div>':'<p class="note">Inget valt ännu. Välj Verona (standard) eller Carina nedan, så byggs priset på allteftersom du lägger till.</p>'}${mob?'<button class="buildtoggle less" data-more="build" aria-expanded="true"><small>Dölj detaljer ▴</small></button>':''}</section>`; })()}
-    ${mob?'<button class="mfler" data-more="fler" aria-expanded="'+(!!mo.fler)+'"><span><b>'+(mo.fler?'Färre val':'Fler val')+'</b><small>'+(BAND_ON?'Färg, '+(r.sov?'':'Laurie, ')+'band och skena':(r.sov?'Färg och skena':'Tyg, färg och skena'))+'</small></span><span aria-hidden="true">'+(mo.fler?'▴':'▾')+'</span></button>':''}
+    ${mob?'<button class="mfler" data-more="fler" aria-expanded="'+(!!mo.fler)+'"><span><b>'+(mo.fler?'Färre val':'Fler val')+'</b><small>'+(BAND_ON?'Färg, Laurie, band och skena':'Tyg, färg och skena')+'</small></span><span aria-hidden="true">'+(mo.fler?'▴':'▾')+'</span></button>':''}
     ${(()=>{ if(mob && !mo.fler) return ''; return `
     <section class="opt">
-      <div class="opt-h"><h3>1. Välj gardin</h3><span class="pr">${!s.none&&s.laurie&&!r.sov?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(priceOf(r,s)):bothK(s.none&&s.laurie&&!r.sov?r.lk:r.k)}${r.ws.length>1?' för '+r.ws.length+' fönster':''}</span></div>
+      <div class="opt-h"><h3>1. Välj gardin</h3><span class="pr">${!s.none&&s.laurie?'<s class="ord">'+fmt(ordOf(r,s))+'</s> '+fmt(priceOf(r,s)):bothK(s.none&&s.laurie?r.lk:r.k)}${r.ws.length>1?' för '+r.ws.length+' fönster':''}</span></div>
       <p class="note mhide">Priset gäller måttsydd gardin med wave-veck, en takskena, montering och uppsättning. Som boende på Vikingshöjd får du 20 % rabatt på tyg och takskena; överstruket är ordinarie pris.</p>
       ${s.none?'':`<ul class="buildlist pricebreak"><li><span>Tyg, ${String(r.k[4]).replace('.',',')} m</span><span class="pr"><s class="ord">${fmt(r.k[0])}</s> ${fmt(dp(r.k[0]))}</span></li><li><span>Sömnad med wave-veck, ${r.k[5]} våder à ${fmt(SY_VAD)}</span><span class="pr">${fmt(r.k[1])}</span></li><li><span>Takskena</span><span class="pr"><s class="ord">${fmt(r.k[2])}</s> ${fmt(dp(r.k[2]))}</span></li><li><span>Montering och installation</span><span class="pr">${fmt(r.k[3])}</span></li></ul>`}
       ${r.ws.length>1?`<p class="note mhide">Samma tyg och färg på alla ${r.ws.length} fönster: ${r.ws.map(w=>w.part).join(', ')}.</p>`:''}
-      ${r.sov?`<p class="note">Sovrummen får Carina, som mörklägger helt utan foder, så rummet blir mörkt även en ljus natt i juni. Sydd med wave-veck.</p>`:''}
+      ${r.sov?`<p class="note">Sovrummen får Carina, som mörklägger helt utan foder, så rummet blir mörkt även en ljus natt i juni. Sydd med wave-veck. Vill du ha en skir gardin också väljer du Carina + Laurie: två skenor, och Laurie hänger innanför.</p>`:''}
       <div class="tabs" role="group" aria-label="Tyg">
-        ${fabs.map(f=>`<button class="tab" id="fab-${f}" data-fab="${f}" aria-pressed="${!s.none&&s.main===f&&!(s.laurie&&!r.sov)}"><b>${DATA[f].name}${(f==='verona'||r.sov)?' · standard':''}</b><small>${DATA[f].desc}</small></button>`).join('')}
-        ${r.sov?'':`<button class="tab" id="fab-laurie" data-fab="laurie" aria-pressed="${!!(s.none&&s.laurie)}"><b>Laurie</b><small>${DATA.laurie.desc}</small></button>
+        ${fabs.map(f=>`<button class="tab" id="fab-${f}" data-fab="${f}" aria-pressed="${!s.none&&s.main===f&&!(s.laurie)}"><b>${DATA[f].name}${(f==='verona'||r.sov)?' · standard':''}</b><small>${DATA[f].desc}</small></button>`).join('')}
+        ${r.sov?`<button class="tab" id="fab-dubbel" data-fab="dubbel" aria-pressed="${!s.none&&!!s.laurie}"><b>Carina + Laurie</b><small>Dubbel uppsättning med två skenor: mörkläggande ytterst, skir innanför</small></button>`:`<button class="tab" id="fab-laurie" data-fab="laurie" aria-pressed="${!!(s.none&&s.laurie)}"><b>Laurie</b><small>${DATA.laurie.desc}</small></button>
         ${DUBBEL_RUM.includes(r.id)?'':'<!--'}<button class="tab" id="fab-dubbel" data-fab="dubbel" aria-pressed="${!s.none&&!!s.laurie}"><b>Verona + Laurie</b><small>Dubbel uppsättning med två skenor</small></button>${DUBBEL_RUM.includes(r.id)?'':'-->'}`}
         <button class="tab" id="fab-none" data-fab="none" aria-pressed="${!!(s.none&&!s.laurie)}"><b>Ingen gardin</b><small>Inget i det här rummet</small></button>
       </div>
-      ${s.none?(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):''):swatchGrid(s.main,s.color,'main')+(s.laurie&&!r.sov?swatchGrid('laurie',s.lcolor,'laurie'):'')}
+      ${s.none?(s.laurie?swatchGrid('laurie',s.lcolor,'laurie'):''):swatchGrid(s.main,s.color,'main')+(s.laurie?swatchGrid('laurie',s.lcolor,'laurie'):'')}
       ${s.none?'':`<div class="morerow">${plusBtn('fabric','tyget i verkligheten')}<span><b>Se tyget i verkligheten</b><small>Närbild på ${DATA[s.main].name} ${colorOf(s.main,s.color).name} och bilder från riktiga hem.</small></span></div>
       ${moreBox('fabric',`${fabricGallery(s.main,s.color)}<p class="note">Fotografier av tyget. Vi lämnar gärna tygprov så att du kan se färgen i ditt eget ljus.</p>`)}`}
     </section>
@@ -767,6 +808,7 @@ function renderDetail(){
       <button class="btn ghost" id="apply-similar">Samma val i alla ${r.sov?'sovrum':'rum utom sovrum'}</button>
       <button class="btn ghost" id="reset">Rensa valen i alla rum</button>
     </div>`; })()}
+    <button class="btn mdone" id="m-back2">✓ Klar med rummet – tillbaka till alla rum</button>
     <section class="contact" aria-label="Andra önskemål">
       <h3>Vill du ha något annat?</h3>
       <p>Vi syr också i andra tyger och mönster, samt hissgardiner och rullgardiner. Kontakta oss så tar vi fram ett förslag för ditt hem.</p>
@@ -830,16 +872,18 @@ document.addEventListener('click',e=>{
   if(b.dataset.stage){ state.stage=b.dataset.stage; return render(); }
   if(b.dataset.more){ state.more=state.more||{}; state.more[b.dataset.more]=!state.more[b.dataset.more]; return render(); }
   if(b.dataset.h){ state.house=b.dataset.h; state.sv=0; return render(); }
-  if(b.dataset.r){ if(isMob()) return openRoom(b.dataset.r); state.room=b.dataset.r; state.view='open'; state.sv=0; render(); return; }
-  if(b.id==='m-back'){ toList(); return; }
+  if(b.dataset.del){ removeRoom(b.dataset.del); return; }
+  if(b.dataset.add){ const s2=sel[b.dataset.add]; if(s2) s2.removed=false; return render(); }
+  if(b.dataset.r){ const row=b.closest('.rrow'); if(row&&row.dataset.swiped){ row.dataset.swiped=''; return; } if(isMob()) return openRoom(b.dataset.r); state.room=b.dataset.r; state.view='open'; state.sv=0; render(); return; }
+  if(b.id==='m-back'||b.id==='m-back2'){ toList(); return; }
   if(b.id==='m-bar'){ barAction(); return; }
   if(b.dataset.v){ state.view=b.dataset.v; return render(); }
   if(b.dataset.sv){ state.sv=+b.dataset.sv; return render(); }
-  if(b.classList.contains('tab')){ const f=b.dataset.fab; if(f==='laurie'){ s.none=true; s.laurie=true; s.touched=true; state.view='sheer'; return render(); } if(f==='dubbel'){ if(s.main!=='verona'||!s.color){ s.main='verona'; s.color=DATA.verona.def; } s.none=false; s.laurie=true; s.touched=true; fitSheer(s); state.view='sheer'; return render(); } s.laurie=false; if(f==='none'){ s.none=true; s.touched=true; } else { if(s.main!==f){ s.main=f; s.color=DATA[f].colors.find(c=>c.code===DATA[f].def)?.code||DATA[f].colors[0].code; } s.none=false; s.touched=true; } return render(); }
+  if(b.classList.contains('tab')){ const f=b.dataset.fab; if(f==='laurie'){ s.none=true; s.laurie=true; s.touched=true; state.view='sheer'; return render(); } if(f==='dubbel'){ const mf=roomById(state.room).sov?'carina':'verona'; if(s.main!==mf||!s.color){ s.main=mf; s.color=DATA[mf].def; } s.none=false; s.laurie=true; s.touched=true; fitSheer(s); state.view='sheer'; return render(); } s.laurie=false; if(f==='none'){ s.none=true; s.touched=true; } else { if(s.main!==f){ s.main=f; s.color=DATA[f].colors.find(c=>c.code===DATA[f].def)?.code||DATA[f].colors[0].code; } s.none=false; s.touched=true; } return render(); }
   if(b.dataset.cmp){ const r0=roomById(state.room), c=compareSet(r0,s)[+b.dataset.cmp];
     Object.assign(s,{none:!!c.s.none,main:c.s.main,color:c.s.color,laurie:c.s.laurie}); if(c.s.laurie) s.lcolor=c.s.lcolor; if(typeof c.s.band==='boolean' && !r0.sov) s.band=BAND_ON&&c.s.band; state.view=c.view; return render(); }
   if(b.classList.contains('sw')){ if(b.dataset.kind==='main'){ s.color=b.dataset.code; if(s.laurie) fitSheer(s); state.view=s.laurie?'sheer':'closed'; } else { s.lcolor=b.dataset.code; state.view='sheer'; } return render(); }
-  if(b.id==='apply-similar'){ const r=roomById(state.room); for(const x of roomsFor(state.house)) if(!!x.sov===!!r.sov) sel[x.id]={...s}; return render(); }
+  if(b.id==='apply-similar'){ const r=roomById(state.room); for(const x of roomsFor(state.house)) if(!!x.sov===!!r.sov && !sel[x.id].removed) sel[x.id]={...s, removed:false}; return render(); }
   if(b.id==='reset'){ state.sel[state.house]=defaults(state.house); return render(); }
   if(b.id==='m-sum'){ $('#sum').scrollIntoView({behavior:'smooth'}); return; }
   if(b.id==='checkout'){ const items=cartItems(); if(!items.length) return; $('#copied').textContent='Lägger dina gardiner i varukorgen …'; b.disabled=true;
@@ -869,7 +913,7 @@ function cartItems(){ const h=state.house, sel=state.sel[h];
   return roomsFor(h).map(r0=>{ const r=roomFor(r0,h), s=sel[r.id], p=priceOf(r,s); if(!p) return null;
     return {room:r.id, name:r.name, wins:r.ws.length, price:p, ord:ordOf(r,s),
       gardin:s.none?null:{tyg:DATA[s.main].name, farg:colorOf(s.main,s.color).name, kod:s.color},
-      laurie:(s.laurie&&!r.sov)?{farg:colorOf('laurie',s.lcolor).name, kod:s.lcolor}:null,
+      laurie:(s.laurie)?{farg:colorOf('laurie',s.lcolor).name, kod:s.lcolor}:null,
       band:(s.band&&!s.none)?{farg:bandOf(s).name, kod:bandOf(s).code}:null,
       skena:railOf(s).name}; }).filter(Boolean)
     .concat(kudRows().map(x=>({room:'kudde-'+x.k.id, name:kudName(x.k)+' (Norsk Dun)', wins:0, qty:x.n, unit:x.k.p, price:x.sum, ord:x.sum, gardin:null, laurie:null, band:null, skena:null, kudde:{storlek:x.k.id, fyllning:x.k.fill||'dun', antal:x.n, styckpris:x.k.p}}))); }
